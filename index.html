@@ -1,0 +1,2156 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>방구석 네비게이션</title>
+  <!-- 구글 폰트 로드: Outfit (일반 텍스트), Share Tech Mono (영수증/디지털 서체) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  
+  <style>
+    /* 디자인 시스템 및 테마 설정 (맑고 청량한 라이트 미니멀 모드) */
+    :root {
+      --bg-color: #f2f4f8;
+      --panel-bg: rgba(255, 255, 255, 0.82);
+      --border-color: rgba(0, 100, 255, 0.06);
+      --text-main: #191f28;
+      --text-sub: #4e5968;
+      --text-hint: #8b95a1;
+      
+      /* 소프트/청량 컬러 정의 (기존 변수명 유지하여 연동 안정성 확보) */
+      --neon-pink: #ff2f6c;
+      --neon-cyan: #0064ff;
+      --neon-green: #2ece5e;
+      --neon-yellow: #ffb300;
+      
+      --font-main: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: 'Share Tech Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    body {
+      background-color: #e9ecef;
+      color: var(--text-main);
+      font-family: var(--font-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* 모바일 세로형 (9:16) 화면 규격 강제 */
+    .game-container {
+      width: 100vw;
+      height: 100vh;
+      max-width: 450px;
+      max-height: 800px;
+      background-color: var(--bg-color);
+      border: 1px solid var(--border-color);
+      box-shadow: 0 25px 60px -15px rgba(0, 50, 200, 0.08);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (min-width: 451px) and (min-height: 801px) {
+      .game-container {
+        border-radius: 28px;
+        height: 92vh;
+      }
+    }
+
+    /* 화면 전체 진동 효과 */
+    .shake {
+      animation: shake 0.3s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes shake {
+      10%, 90% { transform: translate3d(-2px, 0, 0); }
+      20%, 80% { transform: translate3d(4px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+      40%, 60% { transform: translate3d(6px, 0, 0); }
+    }
+
+    /* 헤더 패널 (Glassmorphism) */
+    .header-panel {
+      padding: 22px 20px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-color);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .score-box {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-sub);
+      letter-spacing: 0.5px;
+    }
+
+    .score-value {
+      font-size: 24px;
+      color: var(--neon-cyan);
+      font-family: var(--font-mono);
+      font-weight: 800;
+      text-shadow: 0 1px 4px rgba(0, 100, 255, 0.1);
+    }
+
+    .combo-box {
+      background: rgba(255, 47, 108, 0.08);
+      border: 1px solid rgba(255, 47, 108, 0.15);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--neon-pink);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      box-shadow: 0 2px 8px rgba(255, 47, 108, 0.08);
+      transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .combo-box.neon-blink {
+      animation: neon-blink-animation 0.5s ease-in-out infinite alternate;
+      border-color: var(--neon-pink);
+      box-shadow: 0 0 10px rgba(255, 47, 108, 0.2);
+    }
+
+    @keyframes neon-blink-animation {
+      from { opacity: 0.85; transform: scale(1.0); }
+      to { opacity: 1; transform: scale(1.06); }
+    }
+
+    /* 목표 제시 및 꼬리물기 경로 텍스트 */
+    .target-wrapper {
+      text-align: center;
+      margin: 2px 0;
+    }
+
+    .target-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-hint);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .route-header {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 2px;
+    }
+
+    .route-start {
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+
+    .route-arrow {
+      font-size: 14px;
+      color: var(--neon-cyan);
+      animation: arrow-pulse 0.8s infinite alternate;
+    }
+
+    .route-target {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--text-main);
+      text-shadow: 0 2px 12px rgba(0, 100, 255, 0.1);
+    }
+
+    @keyframes arrow-pulse {
+      from { opacity: 0.5; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1.08); }
+    }
+
+    .target-hint {
+      font-size: 12px;
+      color: var(--text-hint);
+      margin-top: 6px;
+      font-weight: 500;
+    }
+
+    /* 타이머 바 */
+    .timer-container {
+      width: 100%;
+      height: 6px;
+      background: rgba(0, 100, 255, 0.05);
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .timer-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-pink));
+      border-radius: 3px;
+      transform-origin: left;
+      transition: transform 0.1s linear, background 0.3s;
+    }
+
+    .timer-bar.warning {
+      background: var(--neon-pink);
+      box-shadow: 0 0 8px rgba(255, 47, 108, 0.3);
+    }
+
+    /* 게임 캔버스 영역 */
+    .canvas-container {
+      flex: 1;
+      position: relative;
+      background-color: #fafbfc;
+    }
+
+    #mapCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 조작 가이드 안내 오버레이 */
+    .guide-overlay {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 10px 20px;
+      border-radius: 30px;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 8px 24px rgba(0, 50, 150, 0.04);
+      pointer-events: none;
+      transition: opacity 0.5s;
+      z-index: 5;
+    }
+
+    .guide-text {
+      font-size: 12px;
+      color: var(--text-sub);
+      text-align: center;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    /* 판정 텍스트 오버레이 (Perfect / 길치 경보) */
+    .judgment-overlay {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.5);
+      font-size: 44px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      z-index: 8;
+      pointer-events: none;
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .judgment-overlay.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .judgment-perfect {
+      color: var(--neon-green);
+      text-shadow: 0 4px 15px rgba(46, 206, 94, 0.3);
+    }
+
+    .judgment-good {
+      color: var(--neon-cyan);
+      text-shadow: 0 4px 15px rgba(0, 100, 255, 0.3);
+    }
+
+    .judgment-fail {
+      color: var(--neon-pink);
+      text-shadow: 0 4px 15px rgba(255, 47, 108, 0.3);
+    }
+
+    /* 실시간 영수증 스타일 오차 판정 표시판 */
+    .result-board {
+      position: absolute;
+      top: 115px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      background: #ffffff;
+      color: var(--text-main);
+      width: 82%;
+      padding: 14px 20px;
+      border-radius: 16px;
+      box-shadow: 0 15px 35px rgba(0, 50, 200, 0.1), inset 0 0 10px rgba(0, 0, 0, 0.01);
+      border: 1px solid rgba(0, 100, 255, 0.06);
+      z-index: 9;
+      font-family: var(--font-mono);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s, transform 0.3s;
+      border-bottom: 4px dashed #e2e8f0;
+    }
+
+    .result-board.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    .receipt-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 6px;
+      border-bottom: 1px dotted #e2e8f0;
+      padding-bottom: 4px;
+      color: var(--text-sub);
+    }
+
+    .receipt-row span:last-child {
+      font-weight: bold;
+      color: var(--text-main);
+    }
+
+    .receipt-title {
+      font-size: 15px;
+      font-weight: 800;
+      text-align: center;
+      border-bottom: 2px dashed var(--text-main);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      letter-spacing: 0.5px;
+    }
+
+    .receipt-total {
+      display: flex;
+      justify-content: space-between;
+      font-size: 18px;
+      font-weight: 800;
+      margin-top: 12px;
+      border-top: 2px dashed var(--text-main);
+      padding-top: 10px;
+    }
+
+    .receipt-total .value {
+      color: var(--neon-pink);
+    }
+
+    /* 인트로 / 시작 화면 */
+    .screen-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 30px;
+      z-index: 100;
+      transition: opacity 0.5s;
+    }
+
+    .screen-overlay.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .logo-container {
+      text-align: center;
+      margin-bottom: 30px;
+      margin-top: auto;
+    }
+
+    .logo-subtitle {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      color: var(--neon-cyan);
+      margin-bottom: 10px;
+      font-weight: 800;
+    }
+
+    .logo-title {
+      font-size: 38px;
+      font-weight: 800;
+      color: var(--text-main);
+      text-shadow: 0 4px 15px rgba(0, 100, 255, 0.08);
+      line-height: 1.25;
+    }
+
+    .logo-title span {
+      color: var(--neon-pink);
+      text-shadow: 0 4px 15px rgba(255, 47, 108, 0.08);
+    }
+
+    .game-desc {
+      text-align: center;
+      font-size: 14.5px;
+      color: var(--text-sub);
+      line-height: 1.65;
+      margin-bottom: auto;
+      max-width: 320px;
+      font-weight: 500;
+    }
+
+    .game-desc strong {
+      color: var(--neon-cyan);
+      font-weight: 800;
+    }
+
+    .btn-action {
+      background: linear-gradient(135deg, var(--neon-cyan), #0052d4);
+      color: white;
+      border: none;
+      padding: 16px 44px;
+      font-size: 18px;
+      font-weight: bold;
+      border-radius: 30px;
+      cursor: pointer;
+      box-shadow: 0 8px 25px rgba(0, 100, 255, 0.25);
+      transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      outline: none;
+      margin-bottom: 40px;
+    }
+
+    .btn-action:active {
+      transform: scale(0.96);
+      box-shadow: 0 4px 12px rgba(0, 100, 255, 0.15);
+    }
+
+    /* 게임오버 결과 화면 */
+    .gameover-content {
+      text-align: center;
+      width: 100%;
+      max-width: 320px;
+    }
+
+    .result-rank-box {
+      margin: 24px 0;
+      padding: 22px;
+      background: #ffffff;
+      border-radius: 20px;
+      border: 1px solid rgba(0, 100, 255, 0.05);
+      box-shadow: 0 10px 30px rgba(0, 50, 150, 0.03);
+    }
+
+    .result-score-title {
+      font-size: 12px;
+      color: var(--text-hint);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .result-score-val {
+      font-size: 44px;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: var(--neon-cyan);
+      text-shadow: 0 2px 10px rgba(0, 100, 255, 0.15);
+      margin-bottom: 14px;
+    }
+
+    .rank-badge {
+      display: inline-block;
+      padding: 6px 18px;
+      border-radius: 20px;
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .rank-badge.nav-master {
+      background: rgba(46, 206, 94, 0.1);
+      border: 1px solid var(--neon-green);
+      color: var(--neon-green);
+    }
+
+    .rank-badge.nav-normal {
+      background: rgba(0, 100, 255, 0.08);
+      border: 1px solid var(--neon-cyan);
+      color: var(--neon-cyan);
+    }
+
+    .rank-badge.nav-lost {
+      background: rgba(255, 47, 108, 0.08);
+      border: 1px solid var(--neon-pink);
+      color: var(--neon-pink);
+    }
+
+    .rank-comment {
+      font-size: 14px;
+      color: var(--text-sub);
+      line-height: 1.55;
+      font-weight: 600;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      margin-top: 30px;
+    }
+
+    .btn-secondary {
+      background: rgba(0, 100, 255, 0.05);
+      color: var(--neon-cyan);
+      border: 1px solid rgba(0, 100, 255, 0.1);
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 600;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-secondary:active {
+      background: rgba(0, 100, 255, 0.1);
+      transform: scale(0.98);
+    }
+
+    /* 토스트 메시지 스타일 */
+    .toast-message {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--text-main);
+      border: 1px solid var(--neon-cyan);
+      box-shadow: 0 8px 24px rgba(0, 100, 255, 0.12);
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: bold;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s, transform 0.3s;
+    }
+
+    .toast-message.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 모드 선택 카드 레이아웃 */
+    .mode-selector {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      max-width: 380px;
+      margin: 16px 0 24px 0;
+    }
+
+    .mode-card {
+      flex: 1;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 14px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      box-shadow: 0 4px 12px rgba(0, 50, 150, 0.01);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mode-card:active {
+      transform: scale(0.95);
+    }
+
+    .mode-card.active {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 24px rgba(0, 100, 255, 0.12);
+    }
+
+    .mode-card[data-mode="classic"].active {
+      border-color: var(--neon-green);
+      box-shadow: 0 8px 24px rgba(46, 206, 94, 0.1);
+    }
+    .mode-card[data-mode="blind"].active {
+      border-color: var(--neon-yellow);
+      box-shadow: 0 8px 24px rgba(255, 179, 0, 0.1);
+    }
+    .mode-card[data-mode="crazy"].active {
+      border-color: var(--neon-pink);
+      box-shadow: 0 8px 24px rgba(255, 47, 108, 0.1);
+    }
+
+    .mode-icon {
+      font-size: 18px;
+    }
+
+    .mode-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .mode-info {
+      font-size: 9px;
+      color: var(--text-hint);
+      line-height: 1.2;
+      font-weight: 600;
+    }
+
+    /* BGM 뮤트 버튼 */
+    .btn-mute {
+      background: rgba(0, 100, 255, 0.05);
+      border: 1px solid rgba(0, 100, 255, 0.1);
+      color: var(--neon-cyan);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      outline: none;
+    }
+
+    .btn-mute:active {
+      transform: scale(0.9);
+      background: rgba(0, 100, 255, 0.12);
+    }
+    
+    .btn-mute.muted {
+      background: rgba(0, 0, 0, 0.05);
+      color: var(--text-hint);
+      border-color: var(--border-color);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-container" id="gameContainer">
+    <!-- 헤더 영역 -->
+    <header class="header-panel">
+      <div class="status-row">
+        <div class="score-box">
+          SCORE <span class="score-value" id="scoreValue">00000</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div class="combo-box" id="comboBadge" style="display: none;">0 COMBO</div>
+          <button class="btn-mute" id="btnMute" title="BGM 켜기/끄기">🔊</button>
+        </div>
+      </div>
+      
+      <div class="target-wrapper">
+        <div class="target-label">목표 경로 (꼬리물기)</div>
+        <div class="route-header">
+          <span class="route-start" id="routeStart">강남역</span>
+          <span class="route-arrow">➡️</span>
+          <span class="route-target" id="routeTarget">홍대입구역</span>
+        </div>
+        <div class="target-hint" id="targetHint">강남역 기준 북서쪽, 젊음의 거리</div>
+      </div>
+      
+      <div class="timer-container">
+        <div class="timer-bar" id="timerBar"></div>
+      </div>
+    </header>
+
+    <!-- 게임 캔버스 영역 -->
+    <div class="canvas-container" id="canvasContainer">
+      <canvas id="mapCanvas"></canvas>
+      
+      <!-- 실시간 조작 가이드 -->
+      <div class="guide-overlay" id="guideOverlay">
+        <p class="guide-text">화면을 드래그하여 방향과 거리를 조준하고 떼세요!</p>
+      </div>
+
+      <!-- 영수증 오차 판정 보드 -->
+      <div class="result-board" id="resultBoard">
+        <div class="receipt-title">NAVIGATION RECEIPT</div>
+        <div class="receipt-row">
+          <span>출발지</span>
+          <span id="receiptStart">강남역</span>
+        </div>
+        <div class="receipt-row">
+          <span>목표지</span>
+          <span id="receiptTarget">홍대입구역</span>
+        </div>
+        <div class="receipt-row">
+          <span>조준 방향</span>
+          <span id="receiptAngle">북서쪽</span>
+        </div>
+        <div class="receipt-total">
+          <span>실제 오차 거리</span>
+          <span class="value" id="receiptDistance">0.0 km</span>
+        </div>
+      </div>
+
+      <!-- Perfect! / Good! / 길치 판정 오버레이 -->
+      <div class="judgment-overlay" id="judgmentOverlay">Perfect!</div>
+    </div>
+
+    <!-- 인트로 화면 -->
+    <div class="screen-overlay" id="startScreen">
+      <div class="logo-container">
+        <p class="logo-subtitle">가상 위경도 감각 측정기</p>
+        <h1 class="logo-title">방구석<br><span>네비게이션</span></h1>
+      </div>
+      
+      <p class="game-desc">
+        출발지 기준 서울 명소들의 방향과 거리를 조준하세요!
+      </p>
+
+      <!-- 모드 선택 영역 -->
+      <div class="mode-selector">
+        <div class="mode-card active" data-mode="classic">
+          <div class="mode-icon">🟢</div>
+          <div class="mode-name">클래식</div>
+          <div class="mode-info">안내 제공 &<br>점진 난이도</div>
+        </div>
+        <div class="mode-card" data-mode="blind">
+          <div class="mode-icon">🟡</div>
+          <div class="mode-name">블라인드</div>
+          <div class="mode-info">수치 마스킹 /<br>지식 챌린지</div>
+        </div>
+        <div class="mode-card" data-mode="crazy">
+          <div class="mode-icon">🔴</div>
+          <div class="mode-name">나침반 왜곡</div>
+          <div class="mode-info">지도 회전 /<br>공간 지능</div>
+        </div>
+      </div>
+      
+      <button class="btn-action" id="btnStart">탐색 시작</button>
+    </div>
+
+    <!-- 게임오버 화면 -->
+    <div class="screen-overlay hide" id="gameOverScreen">
+      <div class="gameover-content">
+        <div class="logo-container" style="margin-bottom: 20px;">
+          <p class="logo-subtitle" style="color: var(--neon-pink);">GAME OVER</p>
+          <h1 class="logo-title" style="font-size: 32px;">탐색 종료</h1>
+        </div>
+
+        <div class="result-rank-box">
+          <p class="result-score-title">최종 스코어</p>
+          <div class="result-score-val" id="finalScore">00000</div>
+          
+          <div class="rank-badge" id="rankBadge">인간 내비게이션</div>
+          <p class="rank-comment" id="rankComment">"걸어 다니는 티맵. 조수석 양보합니다."</p>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn-action" id="btnRetry">다시 도전</button>
+          <button class="btn-secondary" id="btnShare">결과 공유하기 (복사)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 토스트 메시지 -->
+    <div class="toast-message" id="toastMessage">결과가 클립보드에 복사되었습니다!</div>
+  </div>
+
+  <script>
+    // ----------------------------------------------------
+    // 1. 오디오 효과음 합성기 (Web Audio API)
+    // ----------------------------------------------------
+    class SoundSynth {
+      constructor() {
+        this.ctx = null;
+        this.bgmGain = null;
+        this.bgmInterval = null;
+        this.bgmStep = 0;
+        this.isMuted = false;
+        
+        // 16스텝 아르페지오 주파수 정의 (Cmaj7 - Fmaj7 - G6 - Cmaj7)
+        this.bgmNotes = [
+          261.63, 329.63, 392.00, 493.88, // Cmaj7 (C4, E4, G4, B4)
+          349.23, 440.00, 523.25, 659.25, // Fmaj7 (F4, A4, C5, E5)
+          392.00, 493.88, 587.33, 659.25, // G6 (G4, B4, D5, E5)
+          261.63, 329.63, 392.00, 493.88  // Cmaj7 (C4, E4, G4, B4)
+        ];
+      }
+
+      init() {
+        if (!this.ctx) {
+          try {
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            this.bgmGain = this.ctx.createGain();
+            this.bgmGain.gain.setValueAtTime(this.isMuted ? 0 : 0.015, this.ctx.currentTime);
+            this.bgmGain.connect(this.ctx.destination);
+          } catch (e) {
+            console.warn("Web Audio API not supported or blocked:", e);
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(e => console.warn("Failed to resume AudioContext:", e));
+        }
+      }
+
+      startBGM() {
+        this.init();
+        if (!this.ctx) return;
+        if (this.bgmInterval) return; // 이미 실행 중이면 무시
+        
+        this.bgmStep = 0;
+        if (this.bgmGain) {
+          this.bgmGain.gain.setValueAtTime(this.isMuted ? 0 : 0.015, this.ctx.currentTime);
+        }
+        
+        // 280ms 마다 한 스텝씩 재생 (약 107 BPM)
+        this.bgmInterval = setInterval(() => {
+          if (!this.ctx || this.isMuted) return;
+          
+          const freq = this.bgmNotes[this.bgmStep];
+          this.playBGMNote(freq);
+          
+          this.bgmStep = (this.bgmStep + 1) % this.bgmNotes.length;
+        }, 280);
+      }
+
+      stopBGM() {
+        if (this.bgmInterval) {
+          clearInterval(this.bgmInterval);
+          this.bgmInterval = null;
+        }
+      }
+
+      playBGMNote(freq) {
+        if (!this.ctx || !this.bgmGain) return;
+        
+        const osc = this.ctx.createOscillator();
+        const noteGain = this.ctx.createGain();
+        
+        osc.connect(noteGain);
+        noteGain.connect(this.bgmGain);
+        
+        osc.type = 'sine'; // 부드러운 사인파
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        
+        // 부드러운 엔벨로프: 어택 0.05초, 릴리즈 0.6초
+        noteGain.gain.setValueAtTime(0, this.ctx.currentTime);
+        noteGain.gain.linearRampToValueAtTime(0.6, this.ctx.currentTime + 0.05);
+        noteGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.6);
+        
+        osc.start(this.ctx.currentTime);
+        osc.stop(this.ctx.currentTime + 0.6);
+      }
+
+      toggleMute() {
+        this.isMuted = !this.isMuted;
+        
+        if (this.bgmGain) {
+          // 클릭 시 팝핑 노이즈 방지
+          const targetVolume = this.isMuted ? 0 : 0.015;
+          this.bgmGain.gain.setValueAtTime(this.bgmGain.gain.value, this.ctx.currentTime);
+          this.bgmGain.gain.linearRampToValueAtTime(targetVolume, this.ctx.currentTime + 0.1);
+        }
+        
+        return this.isMuted;
+      }
+
+      // 조준틱 소리 (드래그 중 통통 튀는 아주 짧고 맑은 틱)
+      playTick() {
+        this.init();
+        if (!this.ctx) return;
+        
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1500, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(500, this.ctx.currentTime + 0.03);
+        
+        gain.gain.setValueAtTime(0.04, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.002, this.ctx.currentTime + 0.03);
+        
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.03);
+      }
+
+      // 핀 꽂기 소리 (부드럽게 톡!)
+      playTack() {
+        this.init();
+        if (!this.ctx) return;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(350, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(80, this.ctx.currentTime + 0.1);
+
+        gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.005, this.ctx.currentTime + 0.1);
+
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.1);
+      }
+
+      // Perfect 청아한 차임벨
+      playPerfect() {
+        this.init();
+        if (!this.ctx) return;
+
+        const playNote = (freq, delay, duration) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+          gain.gain.setValueAtTime(0, this.ctx.currentTime + delay);
+          gain.gain.linearRampToValueAtTime(0.15, this.ctx.currentTime + delay + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.002, this.ctx.currentTime + delay + duration);
+          
+          osc.start(this.ctx.currentTime + delay);
+          osc.stop(this.ctx.currentTime + delay + duration);
+        };
+
+        playNote(1046.50, 0.0, 0.2);  // C6
+        playNote(1318.51, 0.06, 0.2); // E6
+        playNote(1567.98, 0.12, 0.25); // G6
+        playNote(2093.00, 0.18, 0.35); // C7
+      }
+
+      // Good 맑은 벨 소리
+      playGood() {
+        this.init();
+        if (!this.ctx) return;
+
+        const playNote = (freq, delay, duration) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+          gain.gain.setValueAtTime(0, this.ctx.currentTime + delay);
+          gain.gain.linearRampToValueAtTime(0.12, this.ctx.currentTime + delay + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.002, this.ctx.currentTime + delay + duration);
+          
+          osc.start(this.ctx.currentTime + delay);
+          osc.stop(this.ctx.currentTime + delay + duration);
+        };
+
+        playNote(1046.50, 0.0, 0.2);  // C6
+        playNote(1567.98, 0.08, 0.35); // G6
+      }
+
+      // 부드러운 하향 실패음
+      playFail() {
+        this.init();
+        if (!this.ctx) return;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(220, this.ctx.currentTime);
+        osc.frequency.linearRampToValueAtTime(90, this.ctx.currentTime + 0.4);
+
+        gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.005, this.ctx.currentTime + 0.4);
+
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.4);
+      }
+    }
+
+    const sound = new SoundSynth();
+
+
+    // ----------------------------------------------------
+    // 2. 물리 파티클 및 충격파 클래스
+    // ----------------------------------------------------
+    class Particle {
+      constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        this.size = Math.random() * 3 + 2.5;
+        
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 5 + 2.5;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed - 1.5;
+        
+        this.alpha = 1;
+        this.decay = Math.random() * 0.025 + 0.015;
+      }
+
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vy += 0.12; // 가상 중력
+        this.alpha -= this.decay;
+      }
+
+      draw(ctx) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, this.alpha);
+        ctx.fillStyle = this.color;
+        ctx.shadowBlur = 4;
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.04)';
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    class Shockwave {
+      constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        this.radius = 5;
+        this.maxRadius = 75;
+        this.alpha = 1;
+        this.speed = 3.5;
+      }
+
+      update() {
+        this.radius += this.speed;
+        this.alpha = 1 - (this.radius / this.maxRadius);
+      }
+
+      draw(ctx) {
+        if (this.alpha <= 0) return;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, this.alpha);
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = 2.0;
+        ctx.shadowBlur = 6;
+        ctx.shadowColor = 'rgba(0, 100, 255, 0.08)';
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+
+    // ----------------------------------------------------
+    // 3. 지리 데이터 확장 (총 18개 랜드마크)
+    // ----------------------------------------------------
+    const BASE_START_PLACE = { name: "강남역", lat: 37.4979, lng: 127.0276 };
+
+    const PLACES = [
+      { name: "홍대입구역", lat: 37.5569, lng: 126.9239, hint: "젊음의 거리, 버스킹 성지" },
+      { name: "이태원역", lat: 37.5345, lng: 126.9942, hint: "세계 음식을 맛볼 수 있는 외국인 특구" },
+      { name: "건대입구역", lat: 37.5404, lng: 127.0692, hint: "양꼬치 거리와 대학가 번화가" },
+      { name: "가로수길", lat: 37.5164, lng: 127.0202, hint: "트렌디한 편집숍과 카페가 즐비한 거리" },
+      { name: "서울역", lat: 37.5546, lng: 126.9706, hint: "KTX 역사가 있는 서울 교통의 심장부" },
+      { name: "N서울타워", lat: 37.5511, lng: 126.9882, hint: "남산 정상에 우뚝 솟은 서울의 상징적인 타워" },
+      { name: "롯데월드타워", lat: 37.5126, lng: 127.1025, hint: "잠실에 위치한 123층 세계적 초고층 빌딩" },
+      { name: "경복궁", lat: 37.5796, lng: 126.9770, hint: "광화문 북쪽, 조선 왕조의 으뜸 법궁" },
+      { name: "여의도 한강공원", lat: 37.5284, lng: 126.9331, hint: "국회의사당 옆, 넓은 한강 둔치와 벚꽃 축제" },
+      { name: "동대문디자인플라자", lat: 37.5665, lng: 127.0092, hint: "독특한 은빛 곡선형 비정형 건물 DDP" },
+      { name: "김포공항", lat: 37.5586, lng: 126.7944, hint: "서울 서쪽 끝자락, 국내 노선의 핵심 공항" },
+      { name: "예술의전당", lat: 37.4785, lng: 127.0118, hint: "서초동 우면산 아래의 대형 문화예술 전당" },
+      { name: "성수동 카페거리", lat: 37.5445, lng: 127.0560, hint: "공장 지대에서 탈바꿈한 트렌디 팝업의 메카" },
+      { name: "북한산 국립공원", lat: 37.6614, lng: 126.9930, hint: "서울 북부의 웅장한 돌산 국립공원" },
+      { name: "대학로", lat: 37.5822, lng: 127.0019, hint: "혜화역 인근 소극장 연극 문화가 살아 숨 쉬는 곳" },
+      { name: "상암 월드컵경기장", lat: 37.5683, lng: 126.8972, hint: "서울 서북부, 하늘공원 인근의 축구 경기장" },
+      { name: "압구정 로데오", lat: 37.5274, lng: 127.0396, hint: "강남구 청담동 옆, 고급 패션과 트렌드의 발상지" },
+      { name: "올림픽공원 평화의문", lat: 37.5204, lng: 127.1215, hint: "송파구 방이동, 평화의 문과 넓은 잔디 공원" }
+    ];
+
+    // 서울시 외곽 경계를 대략적으로 감싸는 12개 주요 위경도 좌표점 (시계 방향 폐곡선 구성)
+    const SEOUL_BOUNDARY_POINTS = [
+      { lat: 37.6900, lng: 127.0200 }, // 북단 (도봉산)
+      { lat: 37.6300, lng: 127.1100 }, // 북동 (노원/수락산)
+      { lat: 37.5800, lng: 127.1600 }, // 동단 (망우/아차산)
+      { lat: 37.5500, lng: 127.1800 }, // 남동단 (강동)
+      { lat: 37.4700, lng: 127.1400 }, // 남동 (송파/장지)
+      { lat: 37.4300, lng: 127.0600 }, // 남단 (청계산)
+      { lat: 37.4400, lng: 126.9700 }, // 남서 (관악산)
+      { lat: 37.4300, lng: 126.9000 }, // 남서단 (시흥)
+      { lat: 37.5000, lng: 126.7900 }, // 서남단 (개봉)
+      { lat: 37.5600, lng: 126.7700 }, // 서단 (김포공항 부근)
+      { lat: 37.5900, lng: 126.8200 }, // 서북 (난지)
+      { lat: 37.6500, lng: 126.9000 }  // 북서 (은평)
+    ];
+
+    // 한강 궤적용 가상 위경도 점 리스트 (서쪽 -> 동쪽)
+    const HAN_RIVER_POINTS = [
+      { lat: 37.6180, lng: 126.7820 },
+      { lat: 37.5950, lng: 126.8150 },
+      { lat: 37.5750, lng: 126.8500 },
+      { lat: 37.5480, lng: 126.9000 },
+      { lat: 37.5380, lng: 126.9300 },
+      { lat: 37.5180, lng: 126.9600 },
+      { lat: 37.5120, lng: 126.9900 },
+      { lat: 37.5240, lng: 127.0150 },
+      { lat: 37.5300, lng: 127.0550 },
+      { lat: 37.5250, lng: 127.0900 },
+      { lat: 37.5400, lng: 127.1250 },
+      { lat: 37.5650, lng: 127.1650 }
+    ];
+
+    // 자바스크립트 내 하드코딩 청량 컬러셋 (Layout Thrashing 방지)
+    const COLORS = {
+      pink: "#ff2f6c",
+      cyan: "#0064ff",
+      green: "#2ece5e",
+      yellow: "#ffb300"
+    };
+
+
+    // ----------------------------------------------------
+    // 4. 거리 계산 공식 및 지리 매핑
+    // ----------------------------------------------------
+    const EARTH_RADIUS = 6371;
+
+    function getHaversineDistance(lat1, lng1, lat2, lng2) {
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLng = (lng2 - lng1) * Math.PI / 180;
+      
+      const a = 
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+        Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return EARTH_RADIUS * c;
+    }
+
+    function getDirectionString(lat1, lng1, lat2, lng2) {
+      const dLng = (lng2 - lng1) * Math.PI / 180;
+      const y = Math.sin(dLng) * Math.cos(lat2 * Math.PI / 180);
+      const x = Math.cos(lat1 * Math.PI / 180) * Math.sin(lat2 * Math.PI / 180) -
+                Math.sin(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.cos(dLng);
+      let brng = Math.atan2(y, x) * 180 / Math.PI;
+      brng = (brng + 360) % 360;
+      
+      if (brng >= 337.5 || brng < 22.5) return "북쪽";
+      if (brng >= 22.5 && brng < 67.5) return "북동쪽";
+      if (brng >= 67.5 && brng < 112.5) return "동쪽";
+      if (brng >= 112.5 && brng < 157.5) return "남동쪽";
+      if (brng >= 157.5 && brng < 202.5) return "남쪽";
+      if (brng >= 202.5 && brng < 247.5) return "남서쪽";
+      if (brng >= 247.5 && brng < 292.5) return "서쪽";
+      return "북서쪽";
+    }
+
+
+    // ----------------------------------------------------
+    // 5. 게임 상태 변수
+    // ----------------------------------------------------
+    let score = 0;
+    let combo = 0;
+    let maxCombo = 0;
+    let timeRemaining = 10.0;
+    let gameActive = false;
+    let currentPlaceIndex = 0;
+    let placesQueue = [];
+    let currentStartPlace = null;
+    
+    // 모드 및 난이도 강화 변수
+    let gameMode = "classic"; // classic, blind, crazy
+    let currentRound = 0;
+    let mapRotationAngle = 0; // 라디안 각도
+    
+    // 조작
+    let isDragging = false;
+    let startPoint = { x: 0, y: 0 };
+    let currentPoint = { x: 0, y: 0 };
+    let pinnedPoint = null;
+    
+    // 해상도 & 스케일 (1km = 8px)
+    let canvasWidth = 0;
+    let canvasHeight = 0;
+    const KM_TO_PX = 12;
+    
+    // 이펙트 리스트
+    let particles = [];
+    let shockwaves = [];
+    
+    // 연출
+    let showResultState = false;
+    let targetAnimDistance = 0;
+    let currentAnimDistance = 0;
+
+    // DOM
+    const gameContainer = document.getElementById('gameContainer');
+    const canvas = document.getElementById('mapCanvas');
+    const ctx = canvas.getContext('2d');
+    const timerBar = document.getElementById('timerBar');
+    const scoreValue = document.getElementById('scoreValue');
+    const comboBadge = document.getElementById('comboBadge');
+    const routeStart = document.getElementById('routeStart');
+    const routeTarget = document.getElementById('routeTarget');
+    const targetHint = document.getElementById('targetHint');
+    const guideOverlay = document.getElementById('guideOverlay');
+    const resultBoard = document.getElementById('resultBoard');
+    const receiptStart = document.getElementById('receiptStart');
+    const receiptTarget = document.getElementById('receiptTarget');
+    const receiptAngle = document.getElementById('receiptAngle');
+    const receiptDistance = document.getElementById('receiptDistance');
+    const judgmentOverlay = document.getElementById('judgmentOverlay');
+    
+    // 화면 overlays
+    const startScreen = document.getElementById('startScreen');
+    const gameOverScreen = document.getElementById('gameOverScreen');
+    const finalScore = document.getElementById('finalScore');
+    const rankBadge = document.getElementById('rankBadge');
+    const rankComment = document.getElementById('rankComment');
+    const toastMessage = document.getElementById('toastMessage');
+    
+    // Buttons
+    const btnStart = document.getElementById('btnStart');
+    const btnRetry = document.getElementById('btnRetry');
+    const btnShare = document.getElementById('btnShare');
+    const btnMute = document.getElementById('btnMute');
+
+
+    // ----------------------------------------------------
+    // 6. 초기화
+    // ----------------------------------------------------
+    // 부모 컨테이너 크기 조회 및 리사이즈 누적 스케일 현상 방지
+    function initCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const container = document.getElementById('canvasContainer');
+      
+      canvasWidth = container.clientWidth || 360;
+      canvasHeight = container.clientHeight || 450;
+      
+      canvas.width = canvasWidth * dpr;
+      canvas.height = canvasHeight * dpr;
+      
+      // 스케일 축적 방지를 위해 매번 DPR 변환 매트릭스를 초기 세팅
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      
+      // 출발역 위치 고정 (Canvas 정중앙)
+      startPoint = { x: canvasWidth / 2, y: canvasHeight / 2 + 35 };
+    }
+
+    window.addEventListener('resize', initCanvas);
+    
+    // 모드 선택 카드 탭 리스너
+    const modeCards = document.querySelectorAll('.mode-card');
+    modeCards.forEach(card => {
+      card.addEventListener('click', () => {
+        modeCards.forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+        gameMode = card.getAttribute('data-mode');
+        sound.playTick();
+      });
+    });
+    
+    btnStart.addEventListener('click', startGame);
+    btnRetry.addEventListener('click', startGame);
+    btnShare.addEventListener('click', shareScore);
+    
+    btnMute.addEventListener('click', () => {
+      const isMuted = sound.toggleMute();
+      if (isMuted) {
+        btnMute.innerText = '🔇';
+        btnMute.classList.add('muted');
+      } else {
+        btnMute.innerText = '🔊';
+        btnMute.classList.remove('muted');
+      }
+    });
+
+    canvas.addEventListener('mousedown', handleDragStart);
+    window.addEventListener('mousemove', handleDragMove);
+    window.addEventListener('mouseup', handleDragEnd);
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.cancelable) e.preventDefault();
+      handleDragStart(e);
+    }, { passive: false });
+    
+    window.addEventListener('touchmove', (e) => {
+      if (e.cancelable) e.preventDefault();
+      handleDragMove(e);
+    }, { passive: false });
+    
+    window.addEventListener('touchend', (e) => {
+      handleDragEnd();
+    });
+
+
+    // ----------------------------------------------------
+    // 7. 조작 처리
+    // ----------------------------------------------------
+    function handleDragStart(e) {
+      if (!gameActive || showResultState) return;
+      
+      sound.init();
+      isDragging = true;
+      guideOverlay.style.opacity = 0;
+      
+      updatePointerPos(e);
+      sound.playTick();
+    }
+
+    function handleDragMove(e) {
+      if (!isDragging || !gameActive || showResultState) return;
+      
+      const oldDist = Math.hypot(currentPoint.x - startPoint.x, currentPoint.y - startPoint.y);
+      updatePointerPos(e);
+      const newDist = Math.hypot(currentPoint.x - startPoint.x, currentPoint.y - startPoint.y);
+      
+      if (Math.floor(oldDist / 12) !== Math.floor(newDist / 12)) {
+        sound.playTick();
+      }
+    }
+
+    function handleDragEnd() {
+      if (!isDragging || !gameActive || showResultState) return;
+      isDragging = false;
+      
+      // 나침반 왜곡 모드일 때 터치한 절대 좌표를 회전 각도만큼 역보정하여 핀 꽂기 지점 지정
+      let px = currentPoint.x;
+      let py = currentPoint.y;
+      if (gameMode === 'crazy') {
+        const dx = currentPoint.x - startPoint.x;
+        const dy = currentPoint.y - startPoint.y;
+        const cos = Math.cos(-mapRotationAngle);
+        const sin = Math.sin(-mapRotationAngle);
+        px = startPoint.x + (dx * cos - dy * sin);
+        py = startPoint.y + (dx * sin + dy * cos);
+      }
+      
+      pinnedPoint = { x: px, y: py };
+      sound.playTack();
+      
+      // 물리 불꽃 파티클 생성
+      for (let i = 0; i < 20; i++) {
+        particles.push(new Particle(pinnedPoint.x, pinnedPoint.y, COLORS.yellow));
+      }
+      
+      processPinJudgment();
+    }
+
+    function updatePointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      let clientX = 0;
+      let clientY = 0;
+      
+      if (e.touches && e.touches.length > 0) {
+        clientX = e.touches[0].clientX;
+        clientY = e.touches[0].clientY;
+      } else if (e.changedTouches && e.changedTouches.length > 0) {
+        clientX = e.changedTouches[0].clientX;
+        clientY = e.changedTouches[0].clientY;
+      } else {
+        clientX = e.clientX;
+        clientY = e.clientY;
+      }
+      
+      currentPoint = {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+
+    // ----------------------------------------------------
+    // 8. 판정 로직
+    // ----------------------------------------------------
+    function processPinJudgment() {
+      showResultState = true;
+      
+      const dxPx = pinnedPoint.x - startPoint.x;
+      const dyPx = startPoint.y - pinnedPoint.y;
+      
+      const userDxKm = dxPx / KM_TO_PX;
+      const userDyKm = dyPx / KM_TO_PX;
+      
+      const userLng = currentStartPlace.lng + (userDxKm / 88.24);
+      const userLat = currentStartPlace.lat + (userDyKm / 111.19);
+      
+      const target = placesQueue[currentPlaceIndex];
+      
+      const actualError = getHaversineDistance(userLat, userLng, target.lat, target.lng);
+      targetAnimDistance = actualError;
+      currentAnimDistance = 0;
+      
+      const dirStr = getDirectionString(currentStartPlace.lat, currentStartPlace.lng, userLat, userLng);
+      receiptStart.innerText = currentStartPlace.name;
+      receiptTarget.innerText = target.name;
+      receiptAngle.innerText = dirStr;
+      
+      resultBoard.classList.add('show');
+      
+      gameContainer.classList.add('shake');
+      setTimeout(() => gameContainer.classList.remove('shake'), 300);
+
+      const countTicks = 15;
+      let tickCount = 0;
+      
+      const interval = setInterval(() => {
+        tickCount++;
+        currentAnimDistance = (targetAnimDistance / countTicks) * tickCount;
+        receiptDistance.innerText = `${currentAnimDistance.toFixed(1)} km`;
+        
+        sound.playTick();
+        
+        if (tickCount >= countTicks) {
+          clearInterval(interval);
+          receiptDistance.innerText = `${targetAnimDistance.toFixed(1)} km`;
+          finalizeRound(targetAnimDistance);
+        }
+      }, 50);
+    }
+
+    function finalizeRound(distanceError) {
+      let earnedScore = 0;
+      let isPerfect = false;
+      let isGood = false;
+      
+      // 라운드별 오차 판정 범위 차등화 (난이도 점진적 상승)
+      let perfectCut = 1.5;
+      let goodCut = 6.0;
+      
+      if (currentRound >= 7) {
+        perfectCut = 0.6;
+        goodCut = 2.5;
+      } else if (currentRound >= 4) {
+        perfectCut = 1.0;
+        goodCut = 4.0;
+      }
+      
+      if (distanceError <= perfectCut) {
+        earnedScore = 2000;
+        isPerfect = true;
+        combo++;
+      } else if (distanceError <= goodCut) {
+        // 컷오프 한도 내에서 오차 거리에 반비례해 감점 연산
+        earnedScore = Math.max(500, Math.floor(2000 - (distanceError * (1500 / goodCut))));
+        isGood = true;
+        combo++;
+      } else {
+        earnedScore = Math.max(0, Math.floor(1000 - (distanceError * 90)));
+        combo = 0;
+      }
+      
+      if (combo > 0) {
+        earnedScore = Math.floor(earnedScore * (1 + combo * 0.1));
+      }
+      
+      score += earnedScore;
+      maxCombo = Math.max(maxCombo, combo);
+      scoreValue.innerText = String(score).padStart(5, '0');
+      
+      if (combo > 0) {
+        comboBadge.innerText = `${combo} COMBO`;
+        comboBadge.style.display = 'inline-block';
+        comboBadge.className = 'combo-box';
+        void comboBadge.offsetWidth;
+        
+        if (combo >= 5) {
+          comboBadge.classList.add('neon-blink');
+          comboBadge.style.transform = `scale(${1 + Math.min(0.3, combo * 0.02)})`;
+        } else {
+          comboBadge.style.transform = `scale(${1 + combo * 0.03})`;
+        }
+      } else {
+        comboBadge.style.display = 'none';
+      }
+      
+      const target = placesQueue[currentPlaceIndex];
+      const targetDxKm = (target.lng - currentStartPlace.lng) * 88.24;
+      const targetDyKm = (target.lat - currentStartPlace.lat) * 111.19;
+      
+      const targetPxX = startPoint.x + (targetDxKm * KM_TO_PX);
+      const targetPxY = startPoint.y - (targetDyKm * KM_TO_PX);
+      
+      if (isPerfect) {
+        shockwaves.push(new Shockwave(targetPxX, targetPxY, COLORS.green));
+        for (let i = 0; i < 15; i++) {
+          particles.push(new Particle(targetPxX, targetPxY, COLORS.green));
+        }
+      } else if (isGood) {
+        shockwaves.push(new Shockwave(targetPxX, targetPxY, COLORS.cyan));
+      }
+
+      const judgment = document.getElementById('judgmentOverlay');
+      judgment.className = 'judgment-overlay';
+      
+      if (isPerfect) {
+        judgment.innerText = "Perfect!";
+        judgment.classList.add('judgment-perfect');
+        sound.playPerfect();
+      } else if (isGood) {
+        judgment.innerText = `Good (+${earnedScore})`;
+        judgment.classList.add('judgment-good');
+        sound.playGood();
+      } else {
+        judgment.innerText = "길치 경보!";
+        judgment.classList.add('judgment-fail');
+        sound.playFail();
+      }
+      judgment.classList.add('show');
+      
+      setTimeout(() => {
+        judgment.classList.remove('show');
+        resultBoard.classList.remove('show');
+        showResultState = false;
+        pinnedPoint = null;
+        
+        nextRound();
+      }, 1800);
+    }
+
+    function nextRound() {
+      currentRound++;
+      timeRemaining = 10.0; // 새 라운드 시작 시 타이머 10초로 초기화
+      currentStartPlace = placesQueue[currentPlaceIndex];
+      
+      currentPlaceIndex++;
+      if (currentPlaceIndex >= placesQueue.length) {
+        shufflePlaces();
+        currentPlaceIndex = 0;
+      }
+      
+      // 나침반 왜곡 모드일 때 2라운드부터 지도 무작위 회전
+      if (gameMode === 'crazy') {
+        mapRotationAngle = (currentRound > 1) ? [Math.PI/2, Math.PI, -Math.PI/2][Math.floor(Math.random() * 3)] : 0;
+      } else {
+        mapRotationAngle = 0;
+      }
+      
+      updateRoundUI();
+    }
+
+    function updateRoundUI() {
+      const target = placesQueue[currentPlaceIndex];
+      routeStart.innerText = currentStartPlace.name;
+      routeTarget.innerText = target.name;
+      
+      const targetLabelEl = document.querySelector('.target-label');
+      
+      if (gameMode === 'blind') {
+        targetLabelEl.innerText = "목표 경로 (블라인드 지리 지식 모드)";
+        targetHint.innerText = `힌트: ${target.hint || "지도상의 가상 명소"}`;
+      } else if (gameMode === 'crazy') {
+        const realDist = getHaversineDistance(currentStartPlace.lat, currentStartPlace.lng, target.lat, target.lng);
+        const realDir = getDirectionString(currentStartPlace.lat, currentStartPlace.lng, target.lat, target.lng);
+        
+        if (currentRound > 1) {
+          targetLabelEl.innerText = `목표 경로 (나침반 왜곡 모드 ⚠️ 지도 회전됨)`;
+        } else {
+          targetLabelEl.innerText = `목표 경로 (나침반 왜곡 모드 - 준비 라운드)`;
+        }
+        targetHint.innerText = `${currentStartPlace.name} 기준 약 ${realDist.toFixed(1)}km ${realDir}쪽\n(${target.hint})`;
+      } else {
+        targetLabelEl.innerText = "목표 경로 (클래식 꼬리물기)";
+        const realDist = getHaversineDistance(currentStartPlace.lat, currentStartPlace.lng, target.lat, target.lng);
+        const realDir = getDirectionString(currentStartPlace.lat, currentStartPlace.lng, target.lat, target.lng);
+        targetHint.innerText = `${currentStartPlace.name} 기준 약 ${realDist.toFixed(1)}km ${realDir}쪽\n(${target.hint})`;
+      }
+      
+      guideOverlay.style.opacity = 1;
+    }
+
+    function shufflePlaces() {
+      placesQueue = [...PLACES].sort(() => Math.random() - 0.5);
+    }
+
+
+    // ----------------------------------------------------
+    // 9. 드로잉 루프 (에러 방어 및 스레싱 제거)
+    // ----------------------------------------------------
+    function draw() {
+      // 시작역 세팅 이전이거나 활성화되지 않았을 때 렌더링 스킵
+      if (!gameActive || !currentStartPlace) return;
+      
+      ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+      
+      // 1. 격자 그리드 선 (연하게 블루그레이 톤 격자)
+      ctx.strokeStyle = 'rgba(0, 100, 255, 0.02)';
+      ctx.lineWidth = 1;
+      const gridSize = 30;
+      for (let x = 0; x < canvasWidth; x += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvasHeight);
+        ctx.stroke();
+      }
+      for (let y = 0; y < canvasHeight; y += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvasWidth, y);
+        ctx.stroke();
+      }
+      
+      // 맵 지형지물 및 핀 요소 회전 매트릭스 적용 (나침반 왜곡 모드 연동)
+      ctx.save();
+      if (gameMode === 'crazy') {
+        ctx.translate(startPoint.x, startPoint.y);
+        ctx.rotate(mapRotationAngle);
+        ctx.translate(-startPoint.x, -startPoint.y);
+      }
+      
+      // 1.5 서울 경계선 (Seoul Boundary) 그리기
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0, 100, 255, 0.12)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      
+      const boundaryPath = SEOUL_BOUNDARY_POINTS.map(pt => {
+        const dxKm = (pt.lng - currentStartPlace.lng) * 88.24;
+        const dyKm = (pt.lat - currentStartPlace.lat) * 111.19;
+        return {
+          x: startPoint.x + (dxKm * KM_TO_PX),
+          y: startPoint.y - (dyKm * KM_TO_PX)
+        };
+      });
+      
+      ctx.beginPath();
+      ctx.moveTo(boundaryPath[0].x, boundaryPath[0].y);
+      for (let i = 1; i < boundaryPath.length; i++) {
+        ctx.lineTo(boundaryPath[i].x, boundaryPath[i].y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      
+      // 서울 경계 텍스트 라벨 (가장 북쪽 경계점 부근에 표시)
+      const northPt = boundaryPath[0];
+      if (northPt.x > 0 && northPt.x < canvasWidth && northPt.y > 0 && northPt.y < canvasHeight) {
+        ctx.fillStyle = 'rgba(0, 100, 255, 0.35)';
+        ctx.font = "bold 9px Outfit, sans-serif";
+        ctx.fillText("서울시 경계 (SEOUL BOUNDARY)", northPt.x - 60, northPt.y + 16);
+      }
+      ctx.restore();
+      
+      // 2. 한강 (Han River) 렌더링
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      
+      const riverPath = HAN_RIVER_POINTS.map(pt => {
+        const dxKm = (pt.lng - currentStartPlace.lng) * 88.24;
+        const dyKm = (pt.lat - currentStartPlace.lat) * 111.19;
+        return {
+          x: startPoint.x + (dxKm * KM_TO_PX),
+          y: startPoint.y - (dyKm * KM_TO_PX)
+        };
+      });
+
+      // 굵은 한강 물줄기 배경 (청량하고 뽀얀 하늘색 라인)
+      ctx.strokeStyle = 'rgba(0, 100, 255, 0.08)';
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.moveTo(riverPath[0].x, riverPath[0].y);
+      for (let i = 1; i < riverPath.length; i++) {
+        ctx.lineTo(riverPath[i].x, riverPath[i].y);
+      }
+      ctx.stroke();
+
+      // 한강 중심 코어 선
+      ctx.strokeStyle = 'rgba(0, 100, 255, 0.16)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(riverPath[0].x, riverPath[0].y);
+      for (let i = 1; i < riverPath.length; i++) {
+        ctx.lineTo(riverPath[i].x, riverPath[i].y);
+      }
+      ctx.stroke();
+      
+      // 한강 글씨 렌더링 (어두운 글씨로 가독성 확보)
+      const labelPt = riverPath[Math.floor(riverPath.length / 2)];
+      if (labelPt.x > 0 && labelPt.x < canvasWidth && labelPt.y > 0 && labelPt.y < canvasHeight) {
+        ctx.fillStyle = 'rgba(0, 100, 255, 0.4)';
+        ctx.font = "bold 10px Outfit, sans-serif";
+        ctx.fillText("한 강 (HAN RIVER)", labelPt.x, labelPt.y - 14);
+      }
+      ctx.restore();
+
+      // 3. 은은한 서울 권역 및 행정 구역 방면 텍스트 (어두운 톤으로 변경)
+      ctx.save();
+      ctx.fillStyle = 'rgba(25, 31, 40, 0.16)';
+      ctx.font = "bold 9px Outfit, sans-serif";
+      ctx.textAlign = 'center';
+      
+      ctx.fillText("강북 · 종로 · 도봉 방면", startPoint.x, startPoint.y - 120);
+      ctx.fillText("강남 · 서초 · 성남 방면", startPoint.x, startPoint.y + 120);
+      ctx.fillText("잠실 · 송파 · 하남 방면", startPoint.x + 125, startPoint.y + 3);
+      ctx.fillText("여의도 · 신도림 · 김포 방면", startPoint.x - 125, startPoint.y + 3);
+      ctx.restore();
+
+      // 4. 나침반 (Compass Rose) 십자 표식 (청량 블루 계열)
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0, 100, 255, 0.06)';
+      ctx.lineWidth = 1;
+      
+      ctx.beginPath();
+      ctx.arc(startPoint.x, startPoint.y, 40, 0, Math.PI * 2);
+      ctx.stroke();
+      
+      ctx.beginPath();
+      ctx.moveTo(startPoint.x, startPoint.y - 45);
+      ctx.lineTo(startPoint.x, startPoint.y + 45);
+      ctx.moveTo(startPoint.x - 45, startPoint.y);
+      ctx.lineTo(startPoint.x + 45, startPoint.y);
+      ctx.stroke();
+      
+      ctx.fillStyle = 'rgba(0, 100, 255, 0.3)';
+      ctx.font = "bold 9px 'Share Tech Mono', monospace";
+      ctx.textAlign = 'center';
+      ctx.fillText("N", startPoint.x, startPoint.y - 48);
+      ctx.fillText("S", startPoint.x, startPoint.y + 56);
+      ctx.fillText("E", startPoint.x + 53, startPoint.y + 3);
+      ctx.fillText("W", startPoint.x - 56, startPoint.y + 3);
+      ctx.restore();
+
+      // 5. 가상 반경 보조 가이드 링 (3km, 6km, 9km, 12km)
+      const rings = [
+        { r: 3, label: "3 km" },
+        { r: 6, label: "6 km" },
+        { r: 9, label: "9 km" },
+        { r: 12, label: "12 km" }
+      ];
+      
+      rings.forEach(ring => {
+        const radiusPx = ring.r * KM_TO_PX;
+        ctx.strokeStyle = 'rgba(0, 100, 255, 0.04)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        
+        ctx.beginPath();
+        ctx.arc(startPoint.x, startPoint.y, radiusPx, 0, Math.PI * 2);
+        ctx.stroke();
+        
+        ctx.fillStyle = 'rgba(0, 100, 255, 0.15)';
+        ctx.font = "8px Outfit, sans-serif";
+        ctx.fillText(ring.label, startPoint.x + radiusPx + 4, startPoint.y + 3);
+      });
+      ctx.setLineDash([]);
+      
+      // 6. 현재 출발점 핀 그리기
+      drawPin(startPoint.x, startPoint.y, currentStartPlace.name, COLORS.pink, true);
+      
+      // 8. 오차 거리 연결 선 및 결과 핀 (회전 맵 연동)
+      if (showResultState && pinnedPoint) {
+        drawPin(pinnedPoint.x, pinnedPoint.y, "조준 지점", COLORS.yellow, false);
+        
+        const target = placesQueue[currentPlaceIndex];
+        const targetDxKm = (target.lng - currentStartPlace.lng) * 88.24;
+        const targetDyKm = (target.lat - currentStartPlace.lat) * 111.19;
+        
+        const targetPxX = startPoint.x + (targetDxKm * KM_TO_PX);
+        const targetPxY = startPoint.y - (targetDyKm * KM_TO_PX);
+        
+        drawPin(targetPxX, targetPxY, target.name, COLORS.green, false);
+        
+        ctx.strokeStyle = 'rgba(25, 31, 40, 0.25)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(pinnedPoint.x, pinnedPoint.y);
+        ctx.lineTo(targetPxX, targetPxY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // 회전 맵 캔버스 복구 (이후 드래그 조준선 등은 정자세 절대좌표로 렌더링)
+      ctx.restore();
+      
+      // 7. 드래그 조준선 및 실시간 눈금 그리기 (절대좌표)
+      if (isDragging) {
+        ctx.strokeStyle = COLORS.cyan;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(startPoint.x, startPoint.y);
+        ctx.lineTo(currentPoint.x, currentPoint.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        
+        // 3km 마다 눈금 및 km 라벨 그리기 (더 촘촘하고 세부적인 프레임 가이드)
+        const angle = Math.atan2(currentPoint.y - startPoint.y, currentPoint.x - startPoint.x);
+        const totalDistPx = Math.hypot(currentPoint.x - startPoint.x, currentPoint.y - startPoint.y);
+        const stepPx = 3 * KM_TO_PX;
+        
+        for (let d = stepPx; d < totalDistPx; d += stepPx) {
+          const tickX = startPoint.x + Math.cos(angle) * d;
+          const tickY = startPoint.y + Math.sin(angle) * d;
+          
+          const perpAngle = angle + Math.PI / 2;
+          const tickHalfLen = 4;
+          const x1 = tickX + Math.cos(perpAngle) * tickHalfLen;
+          const y1 = tickY + Math.sin(perpAngle) * tickHalfLen;
+          const x2 = tickX - Math.cos(perpAngle) * tickHalfLen;
+          const y2 = tickY - Math.sin(perpAngle) * tickHalfLen;
+          
+          ctx.save();
+          ctx.strokeStyle = 'rgba(0, 100, 255, 0.3)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+          
+          ctx.fillStyle = 'rgba(0, 100, 255, 0.5)';
+          ctx.font = "8px 'Share Tech Mono', monospace";
+          ctx.textAlign = 'left';
+          const kmVal = Math.round(d / KM_TO_PX);
+          ctx.fillText(`${kmVal}k`, tickX + 8, tickY + 3);
+          ctx.restore();
+        }
+        
+        ctx.fillStyle = 'rgba(0, 100, 255, 0.08)';
+        ctx.beginPath();
+        ctx.arc(currentPoint.x, currentPoint.y, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = COLORS.cyan;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(currentPoint.x, currentPoint.y, 8, 0, Math.PI * 2);
+        ctx.stroke();
+        
+        const dragDx = currentPoint.x - startPoint.x;
+        const dragDy = startPoint.y - currentPoint.y;
+        const dragDistKm = Math.hypot(dragDx, dragDy) / KM_TO_PX;
+        
+        ctx.fillStyle = COLORS.cyan;
+        ctx.font = "bold 12px 'Share Tech Mono', monospace";
+        ctx.textAlign = 'center';
+        ctx.fillText(`${dragDistKm.toFixed(1)} km`, currentPoint.x, currentPoint.y - 15);
+      }
+      
+      // 9. 물리 파티클 업데이트
+      particles = particles.filter(p => {
+        p.update();
+        p.draw(ctx);
+        return p.alpha > 0;
+      });
+
+      // 10. 충격파 원 업데이트
+      shockwaves = shockwaves.filter(s => {
+        s.update();
+        s.draw(ctx);
+        return s.alpha > 0;
+      });
+      
+      // 11. 우하단 축척 자 (Scale Bar) 렌더링 (5km 기준으로 촘촘하게 동기화)
+      ctx.save();
+      const scaleX = canvasWidth - 95;
+      const scaleY = canvasHeight - 20;
+      const barLenPx = 5 * KM_TO_PX; // 5km = 60px
+      
+      ctx.strokeStyle = 'rgba(0, 100, 255, 0.3)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(scaleX, scaleY - 4);
+      ctx.lineTo(scaleX, scaleY);
+      ctx.lineTo(scaleX + barLenPx, scaleY);
+      ctx.lineTo(scaleX + barLenPx, scaleY - 4);
+      ctx.stroke();
+      
+      ctx.beginPath();
+      ctx.moveTo(scaleX + barLenPx / 2, scaleY);
+      ctx.lineTo(scaleX + barLenPx / 2, scaleY - 3);
+      ctx.stroke();
+      
+      ctx.fillStyle = 'rgba(0, 100, 255, 0.5)';
+      ctx.font = "8px 'Share Tech Mono', monospace";
+      ctx.textAlign = 'center';
+      ctx.fillText("0", scaleX, scaleY - 6);
+      ctx.fillText("2.5k", scaleX + barLenPx / 2, scaleY - 6);
+      ctx.fillText("5km", scaleX + barLenPx, scaleY - 6);
+      ctx.restore();
+      
+      requestAnimationFrame(draw);
+    }
+
+    function drawPin(x, y, label, color, isCenter) {
+      // 아주 부드러운 핀 그림자
+      ctx.save();
+      ctx.shadowBlur = 6;
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.08)';
+      ctx.shadowOffsetY = 2;
+
+      // 핀 기둥
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y - 16);
+      ctx.stroke();
+      
+      // 핀 머리 원
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y - 16, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 핀 머리 속 흰색 코어
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(x, y - 16, 2, 0, Math.PI * 2);
+      ctx.fill();
+      
+      ctx.restore();
+
+      // 센터 파장 효과 (출발역일 때)
+      if (isCenter) {
+        const pulse = (Date.now() % 1500) / 1500;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 1 - pulse;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, y, pulse * 25, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      
+      // 바닥 지점 점
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      
+      // 라벨 말풍선 (가독성 보장)
+      ctx.save();
+      ctx.font = "bold 10px Outfit, sans-serif";
+      const textWidth = ctx.measureText(label).width;
+      const rectW = textWidth + 12;
+      const rectH = 18;
+      const rectX = x - rectW / 2;
+      const rectY = y - 36;
+      
+      // 말풍선 배경 카드
+      ctx.shadowBlur = 4;
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.05)';
+      ctx.shadowOffsetY = 2;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      
+      // roundRect 지원 여부에 맞춰 커스텀 그리기
+      if (ctx.roundRect) {
+        ctx.roundRect(rectX, rectY, rectW, rectH, 6);
+      } else {
+        ctx.rect(rectX, rectY, rectW, rectH);
+      }
+      ctx.fill();
+      
+      // 테두리
+      ctx.strokeStyle = 'rgba(0, 100, 255, 0.08)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+      
+      // 말풍선 텍스트 (텍스트는 메인 다크 컬러로)
+      ctx.fillStyle = "#191f28";
+      ctx.font = "bold 10px Outfit, sans-serif";
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, x, rectY + rectH / 2);
+    }
+
+
+    // ----------------------------------------------------
+    // 10. 제한시간 루프
+    // ----------------------------------------------------
+    let lastTime = 0;
+    
+    function gameLoop(timestamp) {
+      if (!gameActive) return;
+      
+      if (!lastTime) lastTime = timestamp;
+      const elapsed = (timestamp - lastTime) / 1000;
+      lastTime = timestamp;
+      
+      if (!showResultState) {
+        timeRemaining -= elapsed;
+        if (timeRemaining <= 0) {
+          timeRemaining = 0;
+          endGame();
+        }
+      }
+      
+      const pct = (timeRemaining / 10.0) * 100;
+      timerBar.style.transform = `scaleX(${pct / 100})`;
+      
+      if (timeRemaining <= 3.0) {
+        timerBar.classList.add('warning');
+      } else {
+        timerBar.classList.remove('warning');
+      }
+      
+      requestAnimationFrame(gameLoop);
+    }
+
+    function startGame() {
+      sound.init();
+      sound.startBGM();
+      
+      score = 0;
+      combo = 0;
+      maxCombo = 0;
+      timeRemaining = 10.0;
+      gameActive = true;
+      showResultState = false;
+      isDragging = false;
+      pinnedPoint = null;
+      lastTime = 0;
+      particles = [];
+      shockwaves = [];
+      
+      // 모드별 상태 초기화
+      currentRound = 1;
+      mapRotationAngle = 0;
+      
+      currentStartPlace = BASE_START_PLACE;
+      
+      scoreValue.innerText = "00000";
+      comboBadge.style.display = 'none';
+      timerBar.style.transform = "scaleX(1)";
+      timerBar.classList.remove('warning');
+      
+      startScreen.classList.add('hide');
+      gameOverScreen.classList.add('hide');
+      resultBoard.classList.remove('show');
+      
+      initCanvas();
+      shufflePlaces();
+      currentPlaceIndex = 0;
+      updateRoundUI();
+      
+      requestAnimationFrame(draw);
+      requestAnimationFrame(gameLoop);
+    }
+
+    function endGame() {
+      gameActive = false;
+      sound.stopBGM();
+      
+      let badge = "";
+      let comment = "";
+      let badgeClass = "";
+      
+      // 모드별 칭호 뱃지 차별화
+      let scoreScale = 1.0;
+      if (gameMode === 'blind') scoreScale = 1.4; // 블라인드 모드는 점수 1.4배 보정 적용해 등급 산출
+      if (gameMode === 'crazy') scoreScale = 1.8; // 나침반 왜곡 모드는 1.8배 보정
+      
+      const scaledScore = score * scoreScale;
+      
+      if (scaledScore >= 8000) {
+        if (gameMode === 'blind') {
+          badge = "블라인드 지리학자";
+          comment = "서울시 지도 제작자이신가요? 텍스트 힌트 없이 완벽 타격!";
+        } else if (gameMode === 'crazy') {
+          badge = "차원 왜곡자 (Crazy Master)";
+          comment = "회전된 공간을 지배하는 초능력자. 뇌를 자유자재로 돌리시네요!";
+        } else {
+          badge = "인간 위성 GPS";
+          comment = "머리에 안테나가 달리셨나요? 조수석 승차 프리패스!";
+        }
+        badgeClass = "nav-master";
+      } else if (scaledScore >= 3500) {
+        if (gameMode === 'blind') {
+          badge = "인간 내비게이션";
+          comment = "서울 골목골목을 꿰뚫고 있군요. 대단합니다!";
+        } else if (gameMode === 'crazy') {
+          badge = "공간 감각 우수자";
+          comment = "지도가 돌아가도 당황하지 않고 목표를 타격하네요.";
+        } else {
+          badge = "일반 나침반";
+          comment = "무난하게 찾아가네요. 지도 앱만 있으면 만사형통!";
+        }
+        badgeClass = "nav-normal";
+      } else {
+        badge = "길치 킹";
+        comment = "지금 당장 친구에게 카카오택시를 불러달라고 하세요.";
+        badgeClass = "nav-lost";
+      }
+      
+      finalScore.innerText = String(score).padStart(5, '0');
+      rankBadge.innerText = badge;
+      rankBadge.className = `rank-badge ${badgeClass}`;
+      rankComment.innerText = comment;
+      
+      gameOverScreen.classList.remove('hide');
+    }
+
+
+    // ----------------------------------------------------
+    // 11. 공유 로직
+    // ----------------------------------------------------
+    function shareScore() {
+      let modeText = "클래식 모드";
+      if (gameMode === 'blind') modeText = "블라인드 지식 모드";
+      if (gameMode === 'crazy') modeText = "나침반 왜곡 모드";
+      
+      const textToCopy = `📍 [방구석 네비게이션 - ${modeText}] 플레이 결과!\n🎯 최종 스코어: ${score}점 (최대 ${maxCombo}콤보)\n🏆 내 등급: [${rankBadge.innerText}]\n\n돌아간 지도와 블라인드 힌트를 뚫고 서울 랜드마크를 정복해 보세요! 너도 도전해봐!`;
+      
+      navigator.clipboard.writeText(textToCopy).then(() => {
+        showToast();
+      }).catch(err => {
+        const textarea = document.createElement('textarea');
+        textarea.value = textToCopy;
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          showToast();
+        } catch (e) {
+          alert("복사에 실패했습니다. 점수를 캡처해서 공유해 주세요!");
+        }
+        document.body.removeChild(textarea);
+      });
+    }
+
+    function showToast() {
+      toastMessage.classList.add('show');
+      setTimeout(() => {
+        toastMessage.classList.remove('show');
+      }, 2000);
+    }
+  </script>
+</body>
+</html>
