@@ -669,6 +669,7 @@
         <div style="display: flex; align-items: center; gap: 10px;">
           <div class="combo-box" id="comboBadge" style="display: none;">0 COMBO</div>
           <button class="btn-mute" id="btnMute" title="BGM 켜기/끄기">🔊</button>
+          <button class="btn-mute" id="btnHome" title="홈 화면으로">🏠</button>
         </div>
       </div>
       
@@ -773,6 +774,7 @@
         <div class="btn-group">
           <button class="btn-action" id="btnRetry">다시 도전</button>
           <button class="btn-secondary" id="btnShare">결과 공유하기 (복사)</button>
+          <button class="btn-secondary" id="btnGameOverHome">홈으로 이동</button>
         </div>
       </div>
     </div>
@@ -1245,6 +1247,8 @@
     const btnRetry = document.getElementById('btnRetry');
     const btnShare = document.getElementById('btnShare');
     const btnMute = document.getElementById('btnMute');
+    const btnHome = document.getElementById('btnHome');
+    const btnGameOverHome = document.getElementById('btnGameOverHome');
 
 
     // ----------------------------------------------------
@@ -1294,6 +1298,18 @@
         btnMute.innerText = '🔊';
         btnMute.classList.remove('muted');
       }
+    });
+    
+    btnHome.addEventListener('click', () => {
+      sound.playTick();
+      if (confirm("정말 홈으로 돌아가시겠습니까?\n현재 진행 중인 게임이 종료됩니다.")) {
+        goHome();
+      }
+    });
+
+    btnGameOverHome.addEventListener('click', () => {
+      sound.playTick();
+      goHome();
     });
 
     canvas.addEventListener('mousedown', handleDragStart);
@@ -2115,6 +2131,19 @@
       rankComment.innerText = comment;
       
       gameOverScreen.classList.remove('hide');
+    }
+
+    function goHome() {
+      gameActive = false;
+      sound.stopBGM();
+      
+      startScreen.classList.remove('hide');
+      gameOverScreen.classList.add('hide');
+      resultBoard.classList.remove('show');
+      
+      pinnedPoint = null;
+      showResultState = false;
+      isDragging = false;
     }
 
 
